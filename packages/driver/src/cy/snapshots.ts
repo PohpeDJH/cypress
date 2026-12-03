@@ -173,7 +173,26 @@ export const create = ($$: $Cy['$$'], state: StateFunc) => {
     // this can fail if snapshotting before the page has fully loaded,
     // so we catch this below and return null for the snapshot
     // https://github.com/cypress-io/cypress/issues/15816
-    const $body = $$(snapshotDocument.importNode($$('body')[0], true))
+    const body: HTMLBodyElement = $$('body')[0]
+    const clonedBody = snapshotDocument.importNode(body, true)
+    const clonedSelects = clonedBody.getElementsByTagName('select')
+
+    // Importing a select can lose its live selection and restore the markup defaults.
+    body.querySelectorAll('select').forEach((select, index) => {
+      const clonedSelect = clonedSelects[index]
+
+      if (!select.multiple) {
+        clonedSelect.selectedIndex = select.selectedIndex
+
+        return
+      }
+
+      Array.from(select.options).forEach((option, optionIndex) => {
+        clonedSelect.options[optionIndex].selected = option.selected
+      })
+    })
+
+    const $body = $$(clonedBody)
     // for the head and body, get an array of all CSS,
     // whether it's links or style tags
     // if it's same-origin, it will get the actual styles as a string

@@ -64,6 +64,37 @@ describe('driver/src/cy/snapshots', () => {
       expect(body.get().find('style')).not.to.exist
     })
 
+    // https://github.com/cypress-io/cypress/issues/4443
+    it('captures the live selection for single and multiple selects', () => {
+      const $select = $(
+        '<select id="snapshot-single"><option selected>first</option><option>second</option></select>',
+      ).appendTo(cy.$$('body'))
+      const $multiple = $(`
+        <select id="snapshot-multiple" multiple>
+          <optgroup label="choices">
+            <option selected>first</option>
+            <option>second</option>
+            <option>third</option>
+          </optgroup>
+        </select>
+      `).appendTo(cy.$$('body'))
+
+      $select.val('second')
+      $multiple.val(['second', 'third'])
+
+      const selected = cy.createSnapshot()!
+
+      $select.prop('selectedIndex', -1)
+      $multiple.val([])
+
+      const cleared = cy.createSnapshot()!
+
+      expect(selected.body.get().find('#snapshot-single').val()).to.equal('second')
+      expect(selected.body.get().find('#snapshot-multiple').val()).to.deep.equal(['second', 'third'])
+      expect(cleared.body.get().find('#snapshot-single').prop('selectedIndex')).to.equal(-1)
+      expect(cleared.body.get().find('#snapshot-multiple').val()).to.deep.equal([])
+    })
+
     it('preserves classes on the <html> tag', function () {
       const $html = cy.$$('html')
 
