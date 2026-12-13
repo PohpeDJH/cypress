@@ -303,7 +303,21 @@ const driverBundlePlugins = [...commonConfig.plugins, assertNoWhatwgUrlPlugin, a
 
 const mainConfig: webpack.Configuration = {
   ...commonConfig,
-  module: driverBundleModule,
+  module: {
+    ...driverBundleModule,
+    rules: [
+      ...driverBundleModule.rules,
+      {
+        test: /[\\/]node_modules[\\/]popper\.js[\\/].*\.js$/,
+        use: {
+          loader: babelLoader.loader,
+          // Consume Popper's map before webpack wraps its code in eval.
+          // Otherwise DevTools resolves its relative URL against the runner.
+          options: { babelrc: false, configFile: false, sourceMaps: true },
+        },
+      },
+    ],
+  },
   plugins: driverBundlePlugins,
   entry: {
     cypress_runner: [path.resolve(__dirname, 'src/assert-host-modules.ts'), path.resolve(__dirname, 'src/index.ts')],
